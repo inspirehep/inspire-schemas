@@ -271,3 +271,52 @@ def test_arxiv_author_no_none_in_ror():
     ]
 
     assert expected_author[0] == result[16]
+
+
+def test_author_xml_keeps_only_whitelisted_ids():
+    data = """
+    <collaborationauthorlist xmlns:foaf="http://xmlns.com/foaf/0.1/" xmlns:cal="http://inspirehep.net/info/HepNames/tools/authors_xml/">
+    <cal:authors>
+        <foaf:Person>
+            <foaf:givenName>Michael</foaf:givenName>
+            <foaf:familyName>Finger</foaf:familyName>
+            <cal:authorIDs>
+            <cal:authorID source="INSPIRE">INSPIRE-00171357</cal:authorID>
+            <cal:authorID source="INSPIRE_HEP">1234567</cal:authorID>
+            <cal:authorID source="CCID">391883</cal:authorID>
+            <cal:authorID source="ResearcherID">A-1234-2010</cal:authorID>
+            <cal:authorID source="ORCID">0000-0003-3155-2484</cal:authorID>
+            </cal:authorIDs>
+        </foaf:Person>
+    </cal:authors>
+    </collaborationauthorlist>
+    """
+    result = AuthorXMLParser(data).parse()
+    assert result[0]["ids"] == [
+        {"schema": "INSPIRE ID", "value": "INSPIRE-00171357"},
+        {"schema": "CERN", "value": "CERN-391883"},
+        {"schema": "ORCID", "value": "0000-0003-3155-2484"},
+    ]
+
+
+def test_author_xml_keeps_cern_and_inspire_id_sources_as_is():
+    data = """
+    <collaborationauthorlist xmlns:foaf="http://xmlns.com/foaf/0.1/" xmlns:cal="http://inspirehep.net/info/HepNames/tools/authors_xml/">
+    <cal:authors>
+        <foaf:Person>
+            <foaf:givenName>Michael</foaf:givenName>
+            <foaf:familyName>Finger</foaf:familyName>
+            <cal:authorIDs>
+            <cal:authorID source="CERN">CERN-391883</cal:authorID>
+            <cal:authorID source="INSPIRE ID">INSPIRE-00171357</cal:authorID>
+            <cal:authorID source="SCOPUS">12345</cal:authorID>
+            </cal:authorIDs>
+        </foaf:Person>
+    </cal:authors>
+    </collaborationauthorlist>
+    """
+    result = AuthorXMLParser(data).parse()
+    assert result[0]["ids"] == [
+        {"schema": "CERN", "value": "CERN-391883"},
+        {"schema": "INSPIRE ID", "value": "INSPIRE-00171357"},
+    ]
