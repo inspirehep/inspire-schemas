@@ -26,6 +26,15 @@ from scrapy.selector import Selector
 
 from inspire_schemas.api import LiteratureBuilder
 
+# Only author ids from these sources are kept (mapped to their schema); all others are dropped.
+AUTHOR_ID_SOURCE_TO_SCHEMA = {
+    "ORCID": "ORCID",
+    "CERN": "CERN",
+    "CCID": "CERN",
+    "INSPIRE ID": "INSPIRE ID",
+    "INSPIRE": "INSPIRE ID",
+}
+
 
 class AuthorXMLParser(object):
     def __init__(self, xml_content):
@@ -75,12 +84,9 @@ class AuthorXMLParser(object):
                 if not re.match(undefined_value_regex, source) and not re.match(
                     undefined_or_empty_inspireid_value_regex, id
                 ):
-                    if source == "CCID":
-                        ids.append(["CERN", id])
-                    elif source == "INSPIRE":
-                        ids.append(["{} ID".format(source), id])
-                    else:
-                        ids.append([source, id])
+                    schema = AUTHOR_ID_SOURCE_TO_SCHEMA.get(source)
+                    if schema:
+                        ids.append([schema, id])
 
             # Gets all the names for affiliated organizations using the organization ids from author
             for affiliation in author.xpath(
